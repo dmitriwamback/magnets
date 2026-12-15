@@ -61,11 +61,31 @@ void DipoleModel::Step(float deltaTime) {
     }
 
     for (size_t i = 0; i < n; i++) {
-        for (size_t j = 0; j < n; j++) {
-            Collision collision = GJK::PerformGJK(magnets[i].GetTransformedVertices(), magnets[j].GetTransformedVertices());
-            if (collision.collided) {
-                magnets[i].position -= collision.normal * collision.depth / 2.0f;
-                magnets[j].position += collision.normal * collision.depth / 2.0f;
+        for (size_t j = i + 1; j < n; j++) {   // each pair once, no self-collision
+            Collision c = GJK::PerformGJK(magnets[i].GetTransformedVertices(),
+                                          magnets[j].GetTransformedVertices());
+            if (!c.collided) continue;
+
+            glm::dvec2 normal(c.normal);
+            // make sure the normal points from i to j
+            if (glm::dot(normal, magnets[j].position - magnets[i].position) < 0.0)
+                normal = -normal;
+
+            const double invI = 1.0 / magnets[i].mass;
+            const double invJ = 1.0 / magnets[j].mass;
+            const double invSum = invI + invJ;
+
+            // positional correction, weighted by mass
+            const glm::dvec2 correction = normal * (static_cast<double>(c.depth) / invSum);
+            magnets[i].position -= correction * invI;
+            magnets[j].position += correction * invJ;
+
+            // inelastic impulse: only if they're still approaching
+            const double vRel = glm::dot(magnets[j].velocity - magnets[i].velocity, normal);
+            if (vRel < 0.0) {
+                const glm::dvec2 impulse = normal * (-vRel / invSum);
+                magnets[i].velocity -= impulse * invI;
+                magnets[j].velocity += impulse * invJ;
             }
         }
     }

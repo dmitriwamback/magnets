@@ -214,3 +214,8 @@ Where:
 1. <a href="https://www.pas.rochester.edu/~stte/phy415F20/units/unit_4-3-supp.pdf">Rochester</a>
 2. <a href="https://kintriligator.physics.ucsd.edu/w13/lec3.pdf">Kintriligator</a>
 3. <a href="https://arxiv.org/pdf/2212.00876">Arxiv</a>
+
+
+### Samples
+
+<img width="1091" height="914" alt="Screenshot 2026-12-14 at 7 15 29 PM" src="https://github.com/user-attachments/assets/f7b2415f-5937-4b14-867c-6280d6aa76a0" />
