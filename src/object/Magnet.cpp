@@ -41,7 +41,7 @@ void Magnet::Render(float deltaTime) {
     glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
-std::vector<Vertex> Magnet::GetTransformedVertices() {
+std::vector<Vertex> Magnet::GetTransformedVertices() const {
     glm::mat4 model = ComputeModelMatrix(glm::vec3(position, 0.0f), glm::vec3(0.0f, 0.0f, rotation), glm::vec3(scale, 1.0f));
     std::vector<Vertex> _vertices;
 

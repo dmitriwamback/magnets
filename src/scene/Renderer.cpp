@@ -114,7 +114,7 @@ void Renderer::CursorPositionCallback(GLFWwindow *window, double xpos, double yp
 }
 
 void Renderer::DipoleModelSceneSetup() {
-    double magnetStrength = 25000.0;
+    double magnetStrength = 35000.0;
     int s = 5;
 
     std::mt19937 rng(std::random_device{}());
@@ -123,7 +123,7 @@ void Renderer::DipoleModelSceneSetup() {
     for (int x = 0; x < s; x++) {
         for (int y = 0; y < s; y++) {
             double a = angle(rng);
-            glm::dvec2 moment(0, pow(-1, y));
+            glm::dvec2 moment(a, a);
 
             Magnet magnet;
             magnet.position = glm::dvec2(x - s / 2, y - s / 2) * 4.0;

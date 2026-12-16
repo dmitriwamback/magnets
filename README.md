@@ -123,6 +123,57 @@ Evaluated with $\vec{B} = \vec{B}_i$. The magnet rotates until its moment lines 
 
 **From Arxiv*
 
+<p>Computation:</p>
+
+```c++
+for (size_t i = 0; i < n; i++) {
+    const glm::dvec2 mI = dipoles[i].GetDipole() * dipoles[i].Strength();
+    glm::dvec2 netField(0);
+
+    for (size_t j = 0; j < n; j++) {
+        if (i == j) continue;
+
+        const glm::dvec2 mJ = dipoles[j].GetDipole() * dipoles[j].Strength();
+        const glm::dvec2 r = magnets[i].position - magnets[j].position;
+
+        if (glm::length(r) >= R) continue;
+
+        double d;
+        const glm::dvec2 r_hat = soften(r, d);
+
+        netField  += w(r) * B(r_hat, mJ, d);
+        forces[i] += calculateForce(mJ, mI, r_hat, r, d);
+    }
+    torques[i] = torque(netField, mI);
+}
+```
+
+```c++
+
+inline glm::dvec2 B(glm::dvec2 r, glm::dvec2 dipole, double d) {
+    return k * (3.0 * glm::dot(dipole, r) * r - dipole)/pow(d, 3);
+}
+
+inline double w(glm::dvec2 r) {
+    double s = glm::clamp((glm::length(r) - 0.8 * R)/(0.2 * R), 0.0, 1.0);
+    return 1 - s * s * (3 - 2 * s);
+}
+
+inline double torque(glm::dvec2 B, glm::dvec2 dipole) {
+    return dipole.x * B.y - dipole.y * B.x;
+}
+
+inline glm::dvec2 calculateForce(glm::dvec2 mJ, glm::dvec2 mI, glm::dvec2 r_hat, glm::dvec2 r, double d) {
+    double coefficient = 3 * k * w(r) / pow(d, 4);
+
+    double rj = glm::dot(mJ, r_hat),
+           ri = glm::dot(mI, r_hat),
+           ij = glm::dot(mI, mJ);
+
+    return coefficient * (rj * mI + ri * mJ + ij * r_hat - 5 * rj * ri * r_hat);
+}
+```
+
 ### Contact
 
 The point-dipole force diverges at touching distance, so each magnet also gets a physical body. For radii $a_i, \ a_j$ and separation $r < a_i + a_j$:
@@ -161,6 +212,29 @@ Where:
 2. $I$ is the moment of inertia of the magnet
 3. $c_{lin}$ and $c_{ang}$ are the linear and angular drag coefficients
 
+
+<p>Computation:</p>
+
+```c++
+
+for (size_t i = 0; i < n; i++) {
+    magnets[i].velocity += forces[i] * invMass[i] * dt;
+    magnets[i].velocity *= 1.0 - linearDrag * dt;
+    magnets[i].angularVelocity += torques[i] * invInertia[i] * dt;
+    magnets[i].angularVelocity *= 1.0 - angularDrag * dt;
+}
+
+```
+
+```c++
+for (size_t i = 0; i < n; i++) {
+    const double dTheta = magnets[i].angularVelocity * dt;
+    magnets[i].rotation += dTheta;
+    dipoles[i].Rotate(dTheta);
+    magnets[i].position += magnets[i].velocity * dt;
+}
+```
+
 ### Dipole rotation
 
 As the magnet rotates, we must take into account the dipole's rotation as well. The moment is recomputed from the new angle every step. This can be modelled as:
@@ -169,7 +243,7 @@ $$ \vec{m} = \lVert \vec{m} \rVert (\cos(\theta + \phi), \sin(\theta + \phi)) $$
 
 Where:
 1. $\theta$ is the rotation of the magnet.
-2. $\phi$ is the fixed rotation offset of the dipole relative to the magnet, set once when the magnet is created.
+2. $\phi$ is the fixed rotation offset of the dipole relative to the magnet, set once when the magnet is created. (Or in other words, the initial angle of the dipole.)
 
 ### Alternative Model (Two-pole bar magnet)
 
@@ -187,7 +261,7 @@ Where:
 
 1. $\vec{x}$ is the center of the magnet
 2. $L$ is the distance between the two poles.
-3. $\vec{p}_+, \ \vec{p}_-$ are the north and south poles.
+3. $\vec{p}_{\pm}$ are the north and south poles ($+$ = north pole, $-$ = south pole).
 
 <p></p>
 
